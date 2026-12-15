@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>輪班班表 V4.0</title>
+    <title>輪班班表 V4.1</title>
     
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -204,6 +204,7 @@
         const WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
         const DEFAULT_HOLIDAYS = [
+            // --- 2026年 (完整保留) ---
             { name: '元旦', date: '2026-01-01' },
             { name: '除夕', date: '2026-02-16' },
             { name: '初一', date: '2026-02-17' },
@@ -219,10 +220,48 @@
             { name: '教師節', date: '2026-09-28' },
             { name: '國慶日', date: '2026-10-09' },
             { name: '光復節', date: '2026-10-26' },
-            { name: '行憲紀念日', date: '2026-12-25' }
+            { name: '行憲紀念日', date: '2026-12-25' },
+
+            // --- 2027年 (依中華民國116年政府行政機關辦公日曆表) ---
+            { name: '元旦', date: '2027-01-01' },
+            { name: '小年夜', date: '2027-02-04' },
+            { name: '除夕', date: '2027-02-05' },
+            { name: '初一', date: '2027-02-06' },
+            { name: '初二', date: '2027-02-07' },
+            { name: '初三', date: '2027-02-08' },
+            { name: '春節補假', date: '2027-02-09' },
+            { name: '春節補假', date: '2027-02-10' },
+            { name: '228補假', date: '2027-03-01' },
+            { name: '清明節', date: '2027-04-05' },
+            { name: '兒童節補假', date: '2027-04-06' },
+            { name: '勞動節補假', date: '2027-04-30' },
+            { name: '端午節', date: '2027-06-09' },
+            { name: '中秋節', date: '2027-09-15' },
+            { name: '教師節', date: '2027-09-28' },
+            { name: '國慶日補假', date: '2027-10-11' },
+            { name: '光復節', date: '2027-10-25' },
+            { name: '行憲補假', date: '2027-12-24' },
+            { name: '元旦補假', date: '2027-12-31' }
         ];
 
-        let userHolidays = JSON.parse(localStorage.getItem('my_holidays_v3_0')) || DEFAULT_HOLIDAYS;
+        // 保留既有 2026 與自訂假日，並自動合併尚未加入的 2027 預設假日
+        let storedHolidays = JSON.parse(localStorage.getItem('my_holidays_v3_0'));
+        let userHolidays;
+        if (storedHolidays) {
+            userHolidays = [...storedHolidays];
+            if (!localStorage.getItem('my_holidays_2027_merged')) {
+                const existingDates = new Set(userHolidays.map(h => h.date));
+                DEFAULT_HOLIDAYS.filter(h => h.date.startsWith('2027-')).forEach(h => {
+                    if (!existingDates.has(h.date)) userHolidays.push(h);
+                });
+                userHolidays.sort((a, b) => a.date.localeCompare(b.date));
+                localStorage.setItem('my_holidays_v3_0', JSON.stringify(userHolidays));
+                localStorage.setItem('my_holidays_2027_merged', '1');
+            }
+        } else {
+            userHolidays = [...DEFAULT_HOLIDAYS];
+        }
+
         let userMods = JSON.parse(localStorage.getItem('my_mods_v3_0')) || {};
         
         let currentViewClass = 0; 
@@ -469,7 +508,7 @@
                         <span id="rangeValDisplay" class="range-val" style="color:var(--badge-te)">${defaultVal}</span>
                         <input type="range" id="modRange" min="0" max="8" step="0.5" value="${defaultVal}" oninput="document.getElementById('rangeValDisplay').innerText = this.value">
                         <div style="font-size:0.8rem; color:#666; margin-top:5px;">
-                            * 未滿4小時: 照常統計<br>* 4小時以上: 不計入班次<br>* 8小時: 全休
+- 未滿4小時: 照常統計<br>* 4小時以上: 不計入班次<br>* 8小時: 全休
                         </div>
                     </div>`;
             }
